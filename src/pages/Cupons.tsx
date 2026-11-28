@@ -261,7 +261,7 @@ function CouponForm({ onDone }: { onDone: () => void }) {
             required
             min={1}
             max={100}
-            step="0.1"
+            step="0.01"
             value={discountPct}
             onChange={(e) => setDiscountPct(e.target.value)}
             className="w-full rounded-lg border px-3 py-2 text-sm"
