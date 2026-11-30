@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
     const { data: products, error: productsError } = await supabase
       .from('products')
-      .select('id, weight_kg, length_cm, height_cm, width_cm, sale_price_brl')
+      .select('id, category, weight_kg, length_cm, height_cm, width_cm, sale_price_brl')
       .in('id', items.map((i) => i.productId))
 
     if (productsError || !products || products.length !== items.length) {
@@ -129,11 +129,24 @@ Deno.serve(async (req) => {
     // sufixo no nome que a Melhor Envio devolve (ex: "J&T Express" vs "JeT").
     const ALLOWED_COMPANY_KEYWORDS = ['jadlog', 'loggi', 'pegaki', 'j&t', 'jet']
 
+    // JeT recusa qualquer envio com mais de 1 volume ("Não é possível
+    // realizar envios com mais de um volume com esta transportadora") — só
+    // descobrimos isso na hora de gerar a etiqueta (confirmado com um pedido
+    // real de 5 sets), porque essa cotação aqui não reflete os volumes de
+    // verdade (manda "products" com quantity, não um array de volumes igual
+    // ao generate-shipping-label). Cada unidade não-motor vira 1 volume na
+    // etiqueta — com mais de 1, nem oferece JeT como opção no checkout.
+    const totalVolumes = items.reduce((t, i) => {
+      const product = products.find((p) => p.id === i.productId)
+      return product?.category === 'motor' ? t : t + i.quantity
+    }, 0)
+    const companyKeywords = totalVolumes > 1 ? ALLOWED_COMPANY_KEYWORDS.filter((k) => k !== 'j&t' && k !== 'jet') : ALLOWED_COMPANY_KEYWORDS
+
     const options = (raw as MelhorEnvioOption[])
       .filter((opt) => !opt.error && opt.price != null)
       .filter((opt) => {
         const name = (opt.company?.name ?? '').trim().toLowerCase()
-        return ALLOWED_COMPANY_KEYWORDS.some((keyword) => name.includes(keyword))
+        return companyKeywords.some((keyword) => name.includes(keyword))
       })
       .map((opt) => ({
         id: opt.id ?? 0,
