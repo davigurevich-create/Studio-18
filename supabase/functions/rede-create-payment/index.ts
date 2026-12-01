@@ -351,6 +351,14 @@ Deno.serve(async (req) => {
     if (paymentMethod === 'cartao' && (!card?.number || !card.expirationMonth || !card.expirationYear || !card.securityCode)) {
       return json({ error: 'Dados do cartão incompletos.' }, 400)
     }
+    // CVV com menos de 3 dígitos passa pela checagem de truthiness acima (ex:
+    // "1" é verdadeiro) e só é recusado pela Rede lá na frente, com uma
+    // mensagem genérica ("SecurityCode: Invalid parameter format.") que não
+    // diz ao cliente qual campo errou — confirmado em log real de 3
+    // tentativas canceladas de um cliente, uma delas por esse motivo exato.
+    if (paymentMethod === 'cartao' && card && !/^\d{3,4}$/.test(card.securityCode)) {
+      return json({ error: 'CVV inválido — confira os 3 ou 4 números do código de segurança do cartão.' }, 400)
+    }
     if (!(await verifyTurnstile(turnstileToken))) {
       return json({ error: 'Não foi possível verificar que você não é um robô. Recarregue a página e tente de novo.' }, 403)
     }

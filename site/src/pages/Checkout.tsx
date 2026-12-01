@@ -409,6 +409,10 @@ export function Checkout() {
         setError('Preencha todos os dados do cartão.')
         return
       }
+      if (cardCvv.length < 3) {
+        setError('O CVV (código de segurança do cartão) está incompleto — confira os 3 ou 4 números no verso do cartão.')
+        return
+      }
       card = { number: cardNumber.replace(/\D/g, ''), holderName: cardHolderName, expirationMonth, expirationYear, securityCode: cardCvv }
     }
 
