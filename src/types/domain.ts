@@ -325,3 +325,15 @@ export interface MarketRates {
   brent_usd: number | null
   updated_at: string
 }
+
+export interface CustomerClubOverview {
+  customer_email: string
+  customer_name: string | null
+  total_points: number
+  rank_position: number
+  club_name: string | null
+  club_discount_pct: number | null
+  active_coupon_code: string | null
+  active_coupon_pct: number | null
+  active_coupon_used: boolean | null
+}

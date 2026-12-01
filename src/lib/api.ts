@@ -22,6 +22,7 @@ import type {
   AuditLogEntry,
   BlogPost,
   Container,
+  CustomerClubOverview,
   Coupon,
   Expense,
   InventoryMovement,
@@ -932,4 +933,18 @@ export async function getMarketRates(): Promise<MarketRates> {
     return (data as MarketRates) ?? DEMO_MARKET_RATES
   }
   return DEMO_MARKET_RATES
+}
+
+// ---------------------------------------------------------------------------
+// Clube & pontos por cliente — visão consolidada pra equipe (ver migration
+// 128). Em modo demonstração não há como simular pontos/clubes sem um banco
+// de verdade por trás, então devolve lista vazia.
+// ---------------------------------------------------------------------------
+export async function getCustomersClubOverview(): Promise<CustomerClubOverview[]> {
+  if (supabase) {
+    const { data, error } = await supabase.rpc('get_customers_club_overview')
+    if (error) throw error
+    return data as CustomerClubOverview[]
+  }
+  return []
 }

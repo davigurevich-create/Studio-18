@@ -15,6 +15,7 @@ import { PecasFaltantes } from '@/pages/PecasFaltantes'
 import { ListaEspera } from '@/pages/ListaEspera'
 import { Leads } from '@/pages/Leads'
 import { Depoimentos } from '@/pages/Depoimentos'
+import { Clube } from '@/pages/Clube'
 import { FotosSets } from '@/pages/FotosSets'
 import { SocialMedia } from '@/pages/SocialMedia'
 import { AuditLog } from '@/pages/AuditLog'
@@ -54,6 +55,7 @@ function App() {
             <Route path="/lista-espera" element={<ListaEspera />} />
             <Route path="/leads" element={<Leads />} />
             <Route path="/depoimentos" element={<Depoimentos />} />
+            <Route path="/clube" element={<Clube />} />
             <Route path="/fotos-sets" element={<FotosSets />} />
             <Route path="/social-media" element={<SocialMedia />} />
             <Route path="/noticias" element={<Noticias />} />
