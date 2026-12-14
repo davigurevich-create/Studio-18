@@ -136,7 +136,7 @@ export interface CouponValidation {
  * desconto. A cobrança real (Edge Function rede-create-payment) reconfere
  * o cupom no servidor antes de aplicar o desconto de verdade.
  */
-export async function validateCoupon(code: string): Promise<CouponValidation> {
+export async function validateCoupon(code: string, customerEmail?: string, cartSkus?: string[]): Promise<CouponValidation> {
   if (!supabase) {
     // Modo demonstração: qualquer código de 4+ caracteres é aceito como
     // exemplo, para dar para testar a experiência sem backend.
@@ -144,7 +144,11 @@ export async function validateCoupon(code: string): Promise<CouponValidation> {
     if (code.trim().length >= 4) return { valid: true, discountPct: 8, freeShipping: false, additiveWithPix: false }
     return { valid: false, discountPct: 0, freeShipping: false, additiveWithPix: false }
   }
-  const { data, error } = await supabase.rpc('validate_coupon', { coupon_code: code })
+  const { data, error } = await supabase.rpc('validate_coupon', {
+    coupon_code: code,
+    customer_email: customerEmail || null,
+    cart_skus: cartSkus && cartSkus.length > 0 ? cartSkus : null,
+  })
   if (error || !data || data.length === 0) return { valid: false, discountPct: 0, freeShipping: false, additiveWithPix: false }
   const row = data[0] as {
     valid: boolean

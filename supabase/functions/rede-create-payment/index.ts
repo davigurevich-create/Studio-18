@@ -367,7 +367,7 @@ Deno.serve(async (req) => {
 
     const { data: products, error: productsError } = await supabase
       .from('products')
-      .select('id, name, sale_price_brl, motor_product_id')
+      .select('id, sku, name, sale_price_brl, motor_product_id')
       .in('id', items.map((i) => i.productId))
     if (productsError || !products || products.length !== items.length) {
       return json({ error: 'Um ou mais produtos não foram encontrados.' }, 404)
@@ -445,9 +445,34 @@ Deno.serve(async (req) => {
     if (couponCode) {
       const { data: coupon } = await supabase
         .from('coupons')
-        .select('id, code, discount_pct, active, max_uses, uses_count, expires_at, kind, owner_user_id, free_shipping, additive_with_pix')
+        .select(
+          'id, code, discount_pct, active, max_uses, uses_count, expires_at, kind, owner_user_id, free_shipping, additive_with_pix, requires_prior_coupon_code, restricted_to_sku',
+        )
         .ilike('code', couponCode)
         .maybeSingle()
+
+      // Elegibilidade/restrição reconferidas aqui — a validate_coupon() que o
+      // front chama é só feedback de tela, quem decide de verdade (e cobra)
+      // é este código. Mesma regra da função SQL (ver migration 130):
+      // precisa de uma compra anterior PAGA com o cupom exigido, e/ou o
+      // carrinho precisa ser só o SKU restrito.
+      let eligible = true
+      if (coupon?.requires_prior_coupon_code) {
+        const { data: priorSale } = await supabase
+          .from('sales')
+          .select('id')
+          .ilike('customer_contact', customerEmail)
+          .ilike('coupon_code', coupon.requires_prior_coupon_code)
+          .in('status', ['pago', 'enviado', 'entregue'])
+          .limit(1)
+          .maybeSingle()
+        eligible = Boolean(priorSale)
+      }
+      if (eligible && coupon?.restricted_to_sku) {
+        const cartSkus = new Set(items.map((i) => products.find((p) => p.id === i.productId)?.sku))
+        eligible = cartSkus.size === 1 && cartSkus.has(coupon.restricted_to_sku)
+      }
+
       const isValid =
         coupon &&
         // cupom de clube só entra pelo campo clubCouponCode (abaixo), com o
@@ -455,7 +480,8 @@ Deno.serve(async (req) => {
         coupon.kind !== 'club_reward' &&
         coupon.active &&
         (coupon.expires_at === null || new Date(coupon.expires_at) > new Date()) &&
-        (coupon.max_uses === null || coupon.uses_count < coupon.max_uses)
+        (coupon.max_uses === null || coupon.uses_count < coupon.max_uses) &&
+        eligible
       if (isValid) {
         appliedCoupon = {
           id: coupon.id,

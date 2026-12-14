@@ -244,7 +244,7 @@ export function Checkout() {
     setCouponStatus('checking')
     setCouponMessage(null)
     try {
-      const res = await validateCoupon(code)
+      const res = await validateCoupon(code, email, items.map((i) => i.product.sku))
       if (res.valid) {
         setAppliedCoupon({ code: code.toUpperCase(), discountPct: res.discountPct, freeShipping: res.freeShipping, additiveWithPix: res.additiveWithPix })
         setCouponStatus('valid')
@@ -279,7 +279,7 @@ export function Checkout() {
     ;(async () => {
       setCouponStatus('checking')
       try {
-        const res = await validateCoupon(pending)
+        const res = await validateCoupon(pending, email, items.map((i) => i.product.sku))
         if (res.valid) {
           setAppliedCoupon({ code: pending.toUpperCase(), discountPct: res.discountPct, freeShipping: res.freeShipping, additiveWithPix: res.additiveWithPix })
           setCouponStatus('valid')
