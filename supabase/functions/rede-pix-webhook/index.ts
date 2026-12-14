@@ -167,6 +167,39 @@ async function redeemClubCouponOnPayment(supabase: ReturnType<typeof createClien
   await supabase.from('coupons').update({ uses_count: coupon.uses_count + 1 }).eq('id', coupon.id)
 }
 
+// Promoção de Natal com o Rogério Toys (ver migration 130 e o mesmo aviso
+// em rede-create-payment) — aqui cobre o caso do PIX, cuja confirmação de
+// pagamento só chega depois, por este webhook (no cartão, que aprova na
+// hora, o aviso já roda direto no rede-create-payment).
+const PARTNER_UNLOCK_SOURCE_CODE = 'ROGERIOTOYS20'
+const PARTNER_UNLOCK_REWARD_CODE = 'R1300GS50'
+
+async function sendPartnerUnlockEmailIfApplicable(
+  couponCodeUsed: string | null,
+  customerEmail: string,
+  customerName: string,
+  saleId: string,
+): Promise<void> {
+  if (!couponCodeUsed || couponCodeUsed.toUpperCase() !== PARTNER_UNLOCK_SOURCE_CODE) return
+  await sendEmail(
+    customerEmail,
+    'Você desbloqueou 50% OFF na BMW R1300GS 🏍️',
+    emailShell(
+      'Cupom exclusivo desbloqueado!',
+      `<p>Olá, ${customerName.split(' ')[0]}! Seu pedido <strong>#${saleId.slice(0, 8)}</strong>, feito com o cupom do Rogério Toys, acabou de ser confirmado.</p>
+       <p>Isso te dá acesso a um benefício exclusivo: <strong style="color:#e6c778;">50% OFF na BMW R1300GS</strong>, usando o cupom abaixo no checkout (levando só ela no carrinho).</p>
+       <div style="margin:20px 0;padding:16px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;text-align:center;">
+         <div style="font-size:12px;color:#7a766d;letter-spacing:0.05em;">SEU CUPOM</div>
+         <div style="margin-top:4px;font-size:20px;color:#e6c778;font-family:monospace;letter-spacing:0.05em;">${PARTNER_UNLOCK_REWARD_CODE}</div>
+       </div>
+       <p>Válido até <strong>25/12/2026</strong> — unidades limitadas.</p>
+       <p style="margin-top:20px;">
+         <a href="${SITE_URL}/conta" style="color:#e6c778;">Aproveitar agora</a>
+       </p>`,
+    ),
+  )
+}
+
 Deno.serve(async (req) => {
   try {
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {}
@@ -192,7 +225,7 @@ Deno.serve(async (req) => {
 
     const { data: existingSale } = await supabase
       .from('sales')
-      .select('id, status, customer_name, customer_contact, club_coupon_code')
+      .select('id, status, customer_name, customer_contact, club_coupon_code, coupon_code')
       .eq('provider_payment_id', String(tid))
       .maybeSingle()
 
@@ -214,6 +247,14 @@ Deno.serve(async (req) => {
     if (existingSale.status !== 'pago' && newStatus === 'pago') {
       await deductStockForSale(supabase, existingSale.id)
       await redeemClubCouponOnPayment(supabase, existingSale.club_coupon_code)
+      if (existingSale.customer_contact) {
+        await sendPartnerUnlockEmailIfApplicable(
+          existingSale.coupon_code,
+          existingSale.customer_contact,
+          existingSale.customer_name ?? '',
+          existingSale.id,
+        )
+      }
     }
     if (existingSale.status !== 'pago' && newStatus === 'pago' && existingSale.customer_contact) {
       await sendEmail(

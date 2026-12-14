@@ -315,6 +315,40 @@ async function redeemClubCouponOnPayment(supabase: ReturnType<typeof createClien
   await supabase.from('coupons').update({ uses_count: coupon.uses_count + 1 }).eq('id', coupon.id)
 }
 
+// Promoção de Natal com o Rogério Toys (ver migration 130): quem paga um
+// pedido com o cupom ROGERIOTOYS20 desbloqueia o R1300GS50 (50% OFF na BMW
+// R1300GS). Avisa por e-mail assim que o pagamento é confirmado — pro
+// cartão (aprovação instantânea) isso roda aqui mesmo; pro PIX, o mesmo
+// aviso roda no rede-pix-webhook, quando a confirmação chega depois.
+const PARTNER_UNLOCK_SOURCE_CODE = 'ROGERIOTOYS20'
+const PARTNER_UNLOCK_REWARD_CODE = 'R1300GS50'
+
+async function sendPartnerUnlockEmailIfApplicable(
+  couponCodeUsed: string | null,
+  customerEmail: string,
+  customerName: string,
+  saleId: string,
+): Promise<void> {
+  if (!couponCodeUsed || couponCodeUsed.toUpperCase() !== PARTNER_UNLOCK_SOURCE_CODE) return
+  await sendEmail(
+    customerEmail,
+    'Você desbloqueou 50% OFF na BMW R1300GS 🏍️',
+    emailShell(
+      'Cupom exclusivo desbloqueado!',
+      `<p>Olá, ${customerName.split(' ')[0]}! Seu pedido <strong>#${saleId.slice(0, 8)}</strong>, feito com o cupom do Rogério Toys, acabou de ser confirmado.</p>
+       <p>Isso te dá acesso a um benefício exclusivo: <strong style="color:#e6c778;">50% OFF na BMW R1300GS</strong>, usando o cupom abaixo no checkout (levando só ela no carrinho).</p>
+       <div style="margin:20px 0;padding:16px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;text-align:center;">
+         <div style="font-size:12px;color:#7a766d;letter-spacing:0.05em;">SEU CUPOM</div>
+         <div style="margin-top:4px;font-size:20px;color:#e6c778;font-family:monospace;letter-spacing:0.05em;">${PARTNER_UNLOCK_REWARD_CODE}</div>
+       </div>
+       <p>Válido até <strong>25/12/2026</strong> — unidades limitadas.</p>
+       <p style="margin-top:20px;">
+         <a href="${SITE_URL}/conta" style="color:#e6c778;">Aproveitar agora</a>
+       </p>`,
+    ),
+  )
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -857,6 +891,7 @@ Deno.serve(async (req) => {
     if (finalStatus === 'pago') {
       await deductStockForSale(supabase, sale.id)
       await redeemClubCouponOnPayment(supabase, sale.club_coupon_code)
+      await sendPartnerUnlockEmailIfApplicable(appliedCoupon?.code ?? null, customerEmail, customerName, sale.id)
     }
 
     const itemsListHtml = lineItems

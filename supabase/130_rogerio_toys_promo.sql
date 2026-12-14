@@ -14,6 +14,10 @@
 --
 -- Rode no SQL Editor do Supabase.
 
+-- inactive_message deveria já existir (criada em 100_coupon_inactive_message.sql),
+-- mas essa migration aparentemente nunca rodou em produção — "if not exists"
+-- cobre os dois casos sem dar erro.
+alter table coupons add column if not exists inactive_message text;
 alter table coupons add column if not exists requires_prior_coupon_code text;
 alter table coupons add column if not exists restricted_to_sku text;
 

@@ -59,7 +59,7 @@ export function Checkout() {
   const [result, setResult] = useState<CreatePaymentResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [needsBankConfirmation, setNeedsBankConfirmation] = useState(false)
-  const [copiedField, setCopiedField] = useState<'order' | 'pix' | null>(null)
+  const [copiedField, setCopiedField] = useState<'order' | 'pix' | 'partnerCoupon' | null>(null)
   const [couponInput, setCouponInput] = useState('')
   const [couponStatus, setCouponStatus] = useState<'idle' | 'checking' | 'valid' | 'invalid'>('idle')
   const [couponMessage, setCouponMessage] = useState<string | null>(null)
@@ -94,7 +94,7 @@ export function Checkout() {
     badges: { sku: string; name: string }[]
   } | null>(null)
 
-  const copyToClipboard = useCallback((field: 'order' | 'pix', text: string) => {
+  const copyToClipboard = useCallback((field: 'order' | 'pix' | 'partnerCoupon', text: string) => {
     navigator.clipboard.writeText(text)
     setCopiedField(field)
     setTimeout(() => setCopiedField((current) => (current === field ? null : current)), 2000)
@@ -666,6 +666,56 @@ export function Checkout() {
               >
                 Entrar e ver meus pontos e ranking →
               </button>
+            </div>
+          )}
+
+          {/* Promoção de Natal com o Rogério Toys (ver migration 130) — só
+              aparece pra quem pagou usando o ROGERIOTOYS20. Pro cartão
+              (aprova na hora) já nasce com result.status "pago"; pro PIX,
+              aparece assim que o polling acima detectar a confirmação. */}
+          {result.status === 'pago' && appliedCoupon?.code === 'ROGERIOTOYS20' && (
+            <div
+              className="mb-6 rounded-2xl border p-5 text-left"
+              style={{ borderColor: 'var(--gold-dim)', background: 'var(--gold-wash)' }}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg"
+                  style={{ background: 'linear-gradient(135deg, var(--gold-bright), var(--gold))' }}
+                >
+                  🏍️
+                </div>
+                <div>
+                  <p className="text-sm font-semibold" style={{ color: 'var(--gold-bright)' }}>
+                    Cupom surpresa desbloqueado!
+                  </p>
+                  <p className="mt-0.5 text-xs" style={{ color: 'var(--ink-secondary)' }}>
+                    Comprando com o cupom do Rogério Toys, você ganhou 50% OFF na BMW R1300GS — válido até 25/12.
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className="mt-4 flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-xs"
+                style={{ borderColor: 'var(--gold-dim)', background: 'rgba(6,6,6,0.35)', color: 'var(--ink-muted)' }}
+              >
+                <span>Seu cupom:</span>
+                <code style={{ color: 'var(--gold-bright)' }}>R1300GS50</code>
+                <button
+                  type="button"
+                  onClick={() => copyToClipboard('partnerCoupon', 'R1300GS50')}
+                  className="shrink-0 rounded-md px-2 py-1 text-[11px] font-medium transition-colors"
+                  style={{
+                    background: copiedField === 'partnerCoupon' ? '#3f7f4f' : 'var(--gold)',
+                    color: copiedField === 'partnerCoupon' ? '#f3f1ec' : '#0a0a0a',
+                  }}
+                >
+                  {copiedField === 'partnerCoupon' ? '✓ Copiado!' : 'Copiar'}
+                </button>
+              </div>
+              <p className="mt-2 text-[11px]" style={{ color: 'var(--ink-muted)' }}>
+                Também te mandamos por e-mail. Vale levando só a moto no carrinho.
+              </p>
             </div>
           )}
 
