@@ -35,6 +35,7 @@ export interface Container {
   status: ContainerStatus
   eta_date: string | null
   arrival_date: string | null
+  purchase_cost_brl: number
   freight_cost_brl: number
   customs_cost_brl: number
   notes: string | null

@@ -205,6 +205,16 @@ export async function createContainer(input: Omit<Container, 'id' | 'created_at'
   return created
 }
 
+export async function updateContainer(id: string, patch: Partial<Container>, summary: string): Promise<void> {
+  if (supabase) {
+    const { error } = await supabase.from('containers').update(patch).eq('id', id)
+    if (error) throw error
+  } else {
+    containersTable.update(id, patch)
+  }
+  await logAudit('editar', 'container', id, summary)
+}
+
 // ---------------------------------------------------------------------------
 // Inventory movements
 // ---------------------------------------------------------------------------

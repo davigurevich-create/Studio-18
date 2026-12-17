@@ -29,6 +29,7 @@ export const seedContainers: Container[] = [
     status: 'em_transito',
     eta_date: new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10),
     arrival_date: null,
+    purchase_cost_brl: 95000,
     freight_cost_brl: 18000,
     customs_cost_brl: 6500,
     notes: 'Primeiro container - abertura da Studio 18',
