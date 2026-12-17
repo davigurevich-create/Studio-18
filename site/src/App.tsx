@@ -21,6 +21,7 @@ import { Badges } from '@/pages/Badges'
 import { Conta } from '@/pages/Conta'
 import { Colecionador } from '@/pages/Colecionador'
 import { Avaliacao } from '@/pages/Avaliacao'
+import { ParceiroPortal } from '@/pages/ParceiroPortal'
 import { NotFound } from '@/pages/NotFound'
 
 function App() {
@@ -35,6 +36,9 @@ function App() {
           <CartProvider>
             <BrowserRouter>
               <Routes>
+                {/* Fora do Layout compartilhado de propósito — sem nav/carrinho/
+                    rodapé do catálogo público, só a identidade visual do site. */}
+                <Route path="/parceiro/:token" element={<ParceiroPortal />} />
                 <Route element={<Layout />}>
                   <Route path="/" element={<Home />} />
                   <Route path="/recomendador" element={<Recomendador />} />

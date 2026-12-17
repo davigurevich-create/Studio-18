@@ -994,3 +994,143 @@ export async function getDeliveredStates(): Promise<DeliveredState[]> {
     cities: r.cities ?? [],
   }))
 }
+
+// ---------------------------------------------------------------------------
+// Portal de crédito de atacado (ver migration 131) — parceiros como o
+// Rildo/Apex Quadros, que compram um volume grande pagando um valor fixo
+// de uma vez (cartão parcelado) e depois vão escolhendo sets que abatem
+// desse saldo, sem passar pelo checkout normal do site. Tudo autenticado
+// só pelo token do link (sem conta/login), por isso cada função recebe o
+// accessToken explicitamente.
+// ---------------------------------------------------------------------------
+
+export interface PartnerCreditSummary {
+  partnerName: string
+  totalGrantedBrl: number
+  discountPct: number
+  installments: number
+  balanceRemainingBrl: number
+  charged: boolean
+}
+
+export async function getPartnerCreditSummary(accessToken: string): Promise<PartnerCreditSummary | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.rpc('get_partner_credit_summary', { p_access_token: accessToken })
+  if (error || !data || data.length === 0) return null
+  const row = data[0] as {
+    partner_name: string
+    total_granted_brl: number
+    discount_pct: number
+    installments: number
+    balance_remaining_brl: number
+    charged: boolean
+  }
+  return {
+    partnerName: row.partner_name,
+    totalGrantedBrl: Number(row.total_granted_brl),
+    discountPct: Number(row.discount_pct),
+    installments: Number(row.installments),
+    balanceRemainingBrl: Number(row.balance_remaining_brl),
+    charged: Boolean(row.charged),
+  }
+}
+
+export interface PartnerCatalogItem {
+  productId: string
+  sku: string
+  name: string
+  category: string
+  imageUrl: string | null
+  fullPriceBrl: number
+  discountedPriceBrl: number
+  quantityInStock: number
+  quantityIncoming: number
+  nearestEta: string | null
+}
+
+export async function getPartnerCatalog(accessToken: string): Promise<PartnerCatalogItem[]> {
+  if (!supabase) return []
+  const { data, error } = await supabase.rpc('get_partner_catalog', { p_access_token: accessToken })
+  if (error || !data) return []
+  return (
+    data as {
+      product_id: string
+      sku: string
+      name: string
+      category: string
+      image_url: string | null
+      full_price_brl: number
+      discounted_price_brl: number
+      quantity_in_stock: number
+      quantity_incoming: number
+      nearest_eta: string | null
+    }[]
+  ).map((row) => ({
+    productId: row.product_id,
+    sku: row.sku,
+    name: row.name,
+    category: row.category,
+    imageUrl: row.image_url,
+    fullPriceBrl: Number(row.full_price_brl),
+    discountedPriceBrl: Number(row.discounted_price_brl),
+    quantityInStock: Number(row.quantity_in_stock),
+    quantityIncoming: Number(row.quantity_incoming),
+    nearestEta: row.nearest_eta,
+  }))
+}
+
+export interface PartnerActivityItem {
+  kind: 'pedido' | 'reserva'
+  productName: string
+  quantity: number
+  unitPriceBrl: number
+  status: string
+  createdAt: string
+}
+
+export async function getPartnerActivity(accessToken: string): Promise<PartnerActivityItem[]> {
+  if (!supabase) return []
+  const { data, error } = await supabase.rpc('get_partner_activity', { p_access_token: accessToken })
+  if (error || !data) return []
+  return (
+    data as { kind: 'pedido' | 'reserva'; product_name: string; quantity: number; unit_price_brl: number; status: string; created_at: string }[]
+  ).map((row) => ({
+    kind: row.kind,
+    productName: row.product_name,
+    quantity: Number(row.quantity),
+    unitPriceBrl: Number(row.unit_price_brl),
+    status: row.status,
+    createdAt: row.created_at,
+  }))
+}
+
+export async function redeemPartnerCredit(
+  accessToken: string,
+  productId: string,
+  quantity: number,
+): Promise<{ kind: 'pedido' | 'reserva'; newBalanceBrl: number }> {
+  if (!supabase) throw new Error('Indisponível em modo demonstração.')
+  const { data, error } = await supabase.rpc('redeem_partner_credit', {
+    p_access_token: accessToken,
+    p_product_id: productId,
+    p_quantity: quantity,
+  })
+  if (error) throw new Error(error.message)
+  const row = (data as { kind: 'pedido' | 'reserva'; new_balance_brl: number }[])[0]
+  return { kind: row.kind, newBalanceBrl: Number(row.new_balance_brl) }
+}
+
+export interface ChargePartnerCreditInput {
+  accessToken: string
+  customerName: string
+  customerCpf: string
+  customerPhone: string
+  customerEmail: string
+  address: { streetName: string; streetNumber: string; city: string; federalUnit: string; zipCode: string }
+  card: { number: string; holderName: string; expirationMonth: number; expirationYear: number; securityCode: string }
+}
+
+export async function chargePartnerCredit(input: ChargePartnerCreditInput): Promise<{ ok: true; saleId: string }> {
+  if (!supabase) throw new Error('Indisponível em modo demonstração.')
+  return invokeEdgeFunction<{ ok: true; saleId: string }>('charge-partner-credit', input)
+}
