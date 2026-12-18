@@ -168,7 +168,7 @@ export function Product() {
             <h2 className="mb-2 text-sm font-semibold tracking-wide" style={{ color: 'var(--ink)' }}>
               História automotiva
             </h2>
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
+            <p className="whitespace-pre-line text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
               {product.automotive_history ??
                 'A história completa deste modelo está sendo preparada pela nossa curadoria e chega em breve — mas o legado de engenharia por trás dele já está presente em cada uma das peças deste set.'}
             </p>
