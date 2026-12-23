@@ -247,7 +247,7 @@ export function ProductCard({
                 className="ml-auto shrink-0 rounded-full px-3 py-2 text-xs font-medium"
                 style={{ border: '1px solid var(--gold-dim)', color: 'var(--gold-bright)' }}
               >
-                Avise-me →
+                Esgotado
               </span>
             ) : (
               <button

@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Cog, Heart, Truck } from 'lucide-react'
 import { ProductGallery } from '@/components/ProductGallery'
-import { RestockWaitlistForm } from '@/components/RestockWaitlistForm'
 import { getProduct, getShippingOptions, peekProduct } from '@/lib/api'
 import { BLACK_FRIDAY_BANNER_HEIGHT } from '@/components/BlackFridayBanner'
 import { isBlackFridayActive } from '@/lib/blackFriday'
@@ -336,10 +335,9 @@ export function Product() {
               </div>
             ) : (
               <div className="mt-5 rounded-xl border p-4" style={{ borderColor: 'var(--hairline)', background: 'var(--carbon-1)' }}>
-                <p className="mb-3 text-sm font-medium" style={{ color: 'var(--ink)' }}>
-                  Esgotado no lote atual
+                <p className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
+                  Esgotado
                 </p>
-                <RestockWaitlistForm productId={product.id} />
               </div>
             )}
 
